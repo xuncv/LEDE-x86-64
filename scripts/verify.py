@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDE = ROOT / 'lede'
 BIN = LEDE / 'bin/targets/x86/64'
 TOOLS = LEDE / 'staging_dir/host/bin'
-REQUIRED = ('adguardhome', 'luci-app-adguardhome', 'luci-app-ssr-plus',
+REQUIRED = ('opkg', 'adguardhome', 'luci-app-adguardhome', 'luci-app-ssr-plus',
             'shadowsocksr-libev-ssr-local', 'shadowsocksr-libev-ssr-redir',
             'luci-app-sqm', 'wireguard-tools', 'luci-app-ddns', 'luci-app-nlbwmon',
             'kmod-vmxnet3', 'luci-i18n-base-zh-cn')
@@ -37,7 +37,8 @@ def check_config():
     required.update(f'CONFIG_PACKAGE_{pkg}=y' for pkg in REQUIRED)
     missing = (seed | required) - expanded
     require(not missing, f'Unexpected config; missing {sorted(missing)}')
-    print('x86 config and required packages OK')
+    require('CONFIG_USE_APK=y' not in expanded, 'This profile requires OPKG/IPK, not APK')
+    print('x86 config, signed OPKG/IPK and required packages OK')
 
 
 def digest(path):

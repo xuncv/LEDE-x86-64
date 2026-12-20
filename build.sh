@@ -29,6 +29,8 @@ prepare() {
   done
   bash scripts/fetch.sh fetch
   extract coolsnowwolf__lede lede
+  # Source archives have no .git. Supply getver.sh with the pinned LEDE revision.
+  python3 -B scripts/ci.py revision > lede/version
   mkdir feed-src
   : > lede/feeds.conf
   for feed in packages luci routing helloworld; do
@@ -84,7 +86,13 @@ compile() {
     cd lede
     python3 ../scripts/verify.py config
     (cd dl && sha256sum -c ../../ADGUARD.sha256)
-    make -j"$jobs" world </dev/null 2>&1 | tee ../logs/world.log
+    if ! make -j"$jobs" world </dev/null 2>&1 | tee ../logs/world.log; then
+      echo 'Retrying world serially; diagnostics in logs/world-serial.log'
+      make -j1 world V=s </dev/null >../logs/world-serial.log 2>&1 || {
+        tail -n 80 ../logs/world-serial.log | cut -c1-500
+        exit 1
+      }
+    fi
   )
 }
 

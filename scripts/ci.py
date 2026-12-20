@@ -205,4 +205,6 @@ def stage():
 
 
 if __name__ == '__main__':
-    {'plan': plan, 'lock': lock, 'stage': stage, 'kernel': lambda: print(kernel_version(Path.cwd()))}[sys.argv[1]]()
+    {'plan': plan, 'lock': lock, 'stage': stage,
+     'kernel': lambda: print(kernel_version(Path.cwd())),
+     'revision': lambda: print('git-' + pinned(Path.cwd())[REPOS[0]][:12])}[sys.argv[1]]()
