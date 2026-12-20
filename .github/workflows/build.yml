@@ -58,6 +58,9 @@ jobs:
       - name: Fetch pinned sources and check expanded x86 config
         run: bash build.sh prepare
 
+      - name: Download and verify Go bootstrap sources and AdGuard Home
+        run: bash build.sh download
+
       - name: Build all four disk images
         run: bash build.sh compile
 
@@ -75,7 +78,7 @@ jobs:
       - name: Report failures
         if: failure()
         run: |
-          for log in logs/{feeds,config,download,world}.log; do
+          for log in logs/{feeds,config,golang,download,world}.log; do
             if [[ -f "$log" ]]; then
               echo "--- $log"
               tail -n 40 "$log" | cut -c1-300

@@ -20,7 +20,9 @@ JOBS=4 bash build.sh all
 (cd output && sha256sum -c SHA256SUMS)
 ```
 
-也可依次执行 `bash build.sh prepare`、`bash build.sh compile`、`bash build.sh verify`。准备失败请检查 `logs/feeds.log`、`logs/config.log`，换干净目录重新准备；编译失败可查看 `logs/download.log`、`logs/world.log`，修正原因后重跑 `compile`。脚本不覆盖已有 `output/`。
+也可依次执行 `bash build.sh prepare`、`bash build.sh download`、`bash build.sh compile`、`bash build.sh verify`。`download` 显式获取宿主 Go 编译器和引导源码，因为普通 `make download` 可能略过仅用于构建的依赖。`compile` 在首次运行时会自动补做未完成的下载步骤，并在编译前重新校验归档。
+
+准备失败请检查 `logs/feeds.log`、`logs/config.log`，换干净目录重新准备。下载失败请检查 `logs/golang.log` 和 `logs/download.log`，修正后重跑 `download`；编译失败请查看 `logs/world.log`，修正后重跑 `compile`。脚本不覆盖已有 `output/`。
 
 - [SOURCES.sha256](SOURCES.sha256)：Lean、四个 feeds 的提交与归档校验值，以及 Linux 6.18.66。默认从 GitHub 和 kernel.org 获取，可用 `KERNEL_BASE` 指定包含 `v6.x/` 的 HTTPS 内核镜像根地址。校验不符时停止，不能跳过。
 - [x86.config](x86.config)：源自 AdGuard Home 版的 `config.buildinfo`，不是完整 `.config`。`make defconfig` 后检查选项和关键依赖。仅对 `fortify-headers` 修正 `.tar.zst` 文件名并校验修改后配方。

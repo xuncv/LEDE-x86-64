@@ -61,12 +61,26 @@ PY
   )
 }
 
-compile() {
-  [[ -f logs/prepared && ! -e output ]] || { echo 'Prepare first; never overwrite output.' >&2; exit 1; }
+download() {
+  [[ -f logs/prepared ]] || { echo 'Prepare first.' >&2; exit 1; }
   (
     cd lede
     python3 ../scripts/verify.py config
+    # AdGuard Home depends on golang/host, not the target golang package.
+    # A plain make download can omit the compiler and its bootstrap sources.
+    make -j"$jobs" package/feeds/packages/golang/download V=s </dev/null 2>&1 | tee ../logs/golang.log
     make -j"$jobs" download </dev/null 2>&1 | tee ../logs/download.log
+    (cd dl && sha256sum -c ../../ADGUARD.sha256)
+    touch ../logs/downloaded
+  )
+}
+
+compile() {
+  [[ -f logs/prepared && ! -e output ]] || { echo 'Prepare first; never overwrite output.' >&2; exit 1; }
+  if [[ ! -f logs/downloaded ]]; then download; fi
+  (
+    cd lede
+    python3 ../scripts/verify.py config
     (cd dl && sha256sum -c ../../ADGUARD.sha256)
     make -j"$jobs" world </dev/null 2>&1 | tee ../logs/world.log
   )
@@ -74,8 +88,9 @@ compile() {
 
 case ${1:-all} in
   prepare) prepare ;;
+  download) download ;;
   compile) compile ;;
   verify) python3 scripts/verify.py images ;;
   all) prepare; compile; python3 scripts/verify.py images ;;
-  *) echo 'Usage: bash build.sh [prepare|compile|verify|all]' >&2; exit 2 ;;
+  *) echo 'Usage: bash build.sh [prepare|download|compile|verify|all]' >&2; exit 2 ;;
 esac
