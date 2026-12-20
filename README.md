@@ -6,6 +6,22 @@
 
 **测试镜像，不是正式发行版。** 自动构建通过不表示已完成虚拟机启动验证。组合镜像是整盘镜像，不要向存有数据的磁盘写入。首次启动请使用隔离网络，先确认密码、管理地址和 DHCP 设置。
 
+## 下载和选镜像
+
+[查看成功构建](https://github.com/xuncv/LEDE-x86-64/actions/workflows/build.yml?query=is%3Asuccess) · [6.18.69 验证记录](https://github.com/xuncv/LEDE-x86-64/actions/runs/50606382839)
+
+登录 GitHub，选择含 **Upload test images** 成功步骤的运行，在 **Summary → Artifacts** 下载 `x86-64-…-test-…`。没有上游变化时，定时检查可能成功但没有产物；找上一次完整构建或手动重建。测试包保留 7 天。不要下载绿色 Code 菜单里的源码 ZIP 作为镜像。
+
+| 用途 | BIOS / Legacy | UEFI |
+| --- | --- | --- |
+| 物理机，SquashFS 只读基础系统 + 可写 overlay | `*-squashfs-combined.img.gz` | `*-squashfs-combined-efi.img.gz` |
+| 物理机，ext4 可写根文件系统 | `*-ext4-combined.img.gz` | `*-ext4-combined-efi.img.gz` |
+| VMware，SquashFS 磁盘 | `*-bios.vmdk` | `*-uefi.vmdk` |
+
+先验证外层下载摘要（若提供），解包后在包内运行 `sha256sum -c SHA256SUMS`。VMDK 为 streamOptimized，按虚拟化平台要求导入或转换为运行磁盘，选择匹配的固件启动模式。`qemu-img compare` 验证的是磁盘内容，不是虚拟机启动或网卡顺序。先用隔离的虚拟交换机确认 LAN/WAN，切勿直接桥接到生产网络。
+
+本项目显式选择 OPKG/IPK。`adguardhome-ipks-x86_64.zip` 是附加软件包，不是磁盘镜像。只在架构、软件源、依赖和包格式匹配的系统使用，不要强装到 APK 系统。
+
 ## GitHub Actions
 
 在 **Actions → Build LEDE x86-64 → Run workflow** 选择 `mode`：
@@ -49,5 +65,7 @@ JOBS=4 bash build.sh all
 校验包含镜像散列、本次构建公钥验签、分区类型、文件系统标记、EFI 引导文件、SquashFS 关键文件及 `qemu-img compare`。不挂载磁盘，不测试启动、联网、AdGuard Home Web 服务或在线升级。
 
 ## 来源与许可
+
+**二进制再分发复核尚未完成。** 6.18.69 的测试清单含 [AdGuard Home 0.107.79-1](https://github.com/coolsnowwolf/packages/blob/aee39188ccfcf997dba0fd46b66fda0186f139aa/net/adguardhome/Makefile)（配方声明 GPL-3.0-only，另下载前端）、`intel-microcode`、`amd64-microcode`、`bnx2-firmware` 和 `bnx2x-firmware`。须核对每种微码和固件的许可文本及通知，保留包含前端、补丁和构建脚本的对应源码，并检查完整包清单。公开 Artifact 也可能构成分发，7 天保留期及校验表不能代替许可和源码义务。未完成复核前不要转发镜像或创建正式 Release。
 
 本仓库的原创构建脚本、测试和文档采用 [GPL-2.0-or-later](LICENSE)。下载脚本改自 [xuncv/TB-RK3399ProD-LEDE](https://github.com/xuncv/TB-RK3399ProD-LEDE/blob/a3fd70f3e748479668e151eb4cece8190b4b360b/scripts/fetch.sh)，沿用相同许可。上游 LEDE、feeds、Linux 和软件包各自保留适用许可。分发固件时另需处理第三方许可、对应源码及构建材料义务。
