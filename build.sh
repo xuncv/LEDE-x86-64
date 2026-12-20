@@ -38,7 +38,9 @@ prepare() {
     printf 'src-link %s %s/feed-src/%s\n' "$feed" "$root" "$feed" >> lede/feeds.conf
   done
   mkdir -p lede/dl
-  cp --reflink=auto archives/linux-6.18.66.tar.xz lede/dl/
+  local kernel
+  kernel=$(python3 -B scripts/ci.py kernel)
+  cp --reflink=auto "archives/linux-$kernel.tar.xz" lede/dl/
   # The upstream mirror hash is for zstd. Pin the recipe, not just the filename.
   python3 - <<'PY'
 import hashlib

@@ -9,6 +9,7 @@
 !/build.sh
 !/scripts/
 /scripts/*
+!/scripts/ci.py
 !/scripts/fetch.sh
 !/scripts/verify.py
 !/.github/

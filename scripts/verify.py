@@ -9,6 +9,7 @@ import shutil
 import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
+from ci import kernel_version, single
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,7 +110,9 @@ def images():
     packages = dict(line.split(' - ', 1) for line in manifest.read_text().splitlines() if ' - ' in line)
     for name in REQUIRED:
         require(name in packages, f'Manifest missing {name}')
-    require(packages['kernel'].startswith('6.18.66-') and packages['adguardhome'] == '0.107.79-1',
+    agh = single(r'^[a-f0-9]{64}  adguardhome-([0-9.]+)\.tar\.gz$', (ROOT / 'ADGUARD.sha256').read_text())
+    release = single(r'^PKG_RELEASE:=(\d+)$', (ROOT / 'feed-src/packages/net/adguardhome/Makefile').read_text())
+    require(packages['kernel'].startswith(kernel_version(ROOT) + '-') and packages['adguardhome'] == f'{agh}-{release}',
             'Kernel or AdGuard Home version mismatch')
     with TemporaryDirectory(dir=ROOT) as tmp:
         out = Path(tmp) / 'verified'

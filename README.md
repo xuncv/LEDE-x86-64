@@ -4,11 +4,20 @@
 
 基于固定版本的 [Lean LEDE](https://github.com/coolsnowwolf/lede) 构建 `x86/64 generic`，包含中文 LuCI、AdGuard Home、SSR Plus、SQM 和 WireGuard。保留 BIOS、UEFI 两种启动方式，以及 ext4、SquashFS 两种根文件系统。内核分区 64 MiB，根分区 512 MiB。
 
-**这是构建工程，不是刷机包。** 新的自动化流程尚需完整试编译和虚拟机启动验证。组合镜像是整盘镜像，不要向存有数据的磁盘写入。首次启动请使用隔离网络，先确认密码、管理地址和 DHCP 设置。
+**测试镜像，不是正式发行版。** 自动构建通过不表示已完成虚拟机启动验证。组合镜像是整盘镜像，不要向存有数据的磁盘写入。首次启动请使用隔离网络，先确认密码、管理地址和 DHCP 设置。
 
 ## GitHub Actions
 
-在默认分支启用 Actions，选择 **Build LEDE x86-64 → Run workflow**。仅支持 GitHub 托管的 Ubuntu 24.04 临时环境，工作流会按需移除预装的无关 SDK。无需 Secrets。试编译只展示日志和校验值，不上传固件、构建目录或签名密钥，也不创建 Release。每次运行的签名密钥相互独立，不构成长期升级信任链。
+在 **Actions → Build LEDE x86-64 → Run workflow** 选择 `mode`：
+
+- `stable`（默认）：按仓库里的 `SOURCES.sha256` 和 `ADGUARD.sha256` 构建，内核固定为 6.18.66。
+- `latest`：一次锁定 Lean 和四个 feeds 默认分支的提交，核对 GitHub 源归档的提交标识，记录首次获取的 SHA256；从对应配方读取 Linux 6.18.y、Go、AdGuard Home 和前端的预期哈希。内核跨系列或配方无法识别时中止。首次记录归档散列不等于独立审核上游代码。
+
+每天北京时间 02:17 检查更新（GitHub 可能延迟）。定时任务遇到与稳定版相同的输入，或当前项目提交最近成功检查过的相同 Latest 组合时跳过；手动运行不跳过。候选清单只写入临时工作副本，不提交、不自动晋升为 Stable。
+
+成功后登录 GitHub，在该次运行的 **Summary → Artifacts** 下载测试包（保留 7 天）。解压后运行 `sha256sum -c SHA256SUMS`。`build.json` 记录仓库、提交、运行和内核版本，另附实际源码清单、配置种子和 `packages.manifest`。不创建 Release，不上传私钥。签名密钥每次独立生成，不构成长期升级信任链。
+
+仅支持 GitHub 托管的 Ubuntu 24.04 临时环境，工作流会按需移除预装的无关 SDK。无需配置 Secrets。
 
 ## 本地构建
 

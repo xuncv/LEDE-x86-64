@@ -15,7 +15,7 @@ while read -r sha file; do
   [[ $sha =~ ^[a-f0-9]{64}$ ]]
   if [[ $file =~ ^archives/([a-z0-9]+)__([a-z0-9]+)-([0-9a-f]{40})\.tar\.gz$ ]]; then
     url="https://codeload.github.com/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/tar.gz/${BASH_REMATCH[3]}"
-  elif [[ $file == archives/linux-6.18.66.tar.xz ]]; then
+  elif [[ $file =~ ^archives/linux-6\.18\.[0-9]+\.tar\.xz$ ]]; then
     # The mirror changes only the transport; SOURCES.sha256 remains authoritative.
     kernel_base=${KERNEL_BASE:-https://cdn.kernel.org/pub/linux/kernel}
     [[ $kernel_base =~ ^https://[[:alnum:].-]+(/[[:alnum:]_./-]*)?$ ]] || {
