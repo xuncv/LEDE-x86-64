@@ -1,0 +1,84 @@
+name: Build LEDE x86-64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lede-x86-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      JOBS: '4'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check inputs
+        run: |
+          set -euo pipefail
+          bash -n build.sh
+          bash -n scripts/fetch.sh
+          python3 -m py_compile scripts/verify.py
+          bash scripts/fetch.sh list
+          test ! -e lede
+
+      - name: Prepare hosted Ubuntu runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          df -h .
+          if (( $(df -B1 --output=avail . | tail -1) < 46 * 1024**3 )); then
+            # Only unused preinstalled SDKs on disposable GitHub-hosted runners.
+            sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          fi
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ca-certificates clang cmake cpio curl device-tree-compiler e2fsprogs \
+            fdisk file flex g++-multilib gawk gcc-multilib genisoimage gettext git gperf \
+            help2man intltool libelf-dev libfuse-dev libglib2.0-dev libgmp-dev libltdl-dev \
+            libmpc-dev libmpfr-dev libncurses-dev libnsl-dev libreadline-dev libssl-dev \
+            libtool llvm mtools nasm ninja-build patch pkgconf python3 python3-dev \
+            python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools \
+            subversion swig texinfo time uglifyjs unzip util-linux wget xmlto xxd xz-utils \
+            zlib1g-dev zstd
+          sudo apt-get clean
+          df -h .
+          (( $(df -B1 --output=avail . | tail -1) >= 32 * 1024**3 ))
+          command -v qemu-img sfdisk unsquashfs
+
+      - name: Fetch pinned sources and check expanded x86 config
+        run: bash build.sh prepare
+
+      - name: Build all four disk images
+        run: bash build.sh compile
+
+      - name: Verify images, convert VMDKs and check IPK bundle
+        run: |
+          set -euo pipefail
+          bash build.sh verify
+          {
+            echo '### Offline checks passed (no boot test)'
+            echo '```'
+            cat output/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report failures
+        if: failure()
+        run: |
+          for log in logs/{feeds,config,download,world}.log; do
+            if [[ -f "$log" ]]; then
+              echo "--- $log"
+              tail -n 40 "$log" | cut -c1-300
+            fi
+          done
+          df -h .

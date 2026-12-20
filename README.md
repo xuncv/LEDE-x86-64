@@ -1,0 +1,42 @@
+# LEDE x86-64 · AdGuard Home
+
+[![Build LEDE x86-64](https://github.com/xuncv/LEDE-x86-64/actions/workflows/build.yml/badge.svg)](https://github.com/xuncv/LEDE-x86-64/actions/workflows/build.yml)
+
+基于固定版本的 [Lean LEDE](https://github.com/coolsnowwolf/lede) 构建 `x86/64 generic`，包含中文 LuCI、AdGuard Home、SSR Plus、SQM 和 WireGuard。保留 BIOS、UEFI 两种启动方式，以及 ext4、SquashFS 两种根文件系统。内核分区 64 MiB，根分区 512 MiB。
+
+**这是构建工程，不是刷机包。** 新的自动化流程尚需完整试编译和虚拟机启动验证。组合镜像是整盘镜像，不要向存有数据的磁盘写入。首次启动请使用隔离网络，先确认密码、管理地址和 DHCP 设置。
+
+## GitHub Actions
+
+在默认分支启用 Actions，选择 **Build LEDE x86-64 → Run workflow**。仅支持 GitHub 托管的 Ubuntu 24.04 临时环境，工作流会按需移除预装的无关 SDK。无需 Secrets。试编译只展示日志和校验值，不上传固件、构建目录或签名密钥，也不创建 Release。每次运行的签名密钥相互独立，不构成长期升级信任链。
+
+## 本地构建
+
+使用 Linux x86_64 普通用户、Python 3.11 以上、区分大小写且不含空格的全新工作目录，建议至少 50 GiB 可用空间。依赖见 [工作流](.github/workflows/build.yml) 的 `apt-get install` 列表。不要在本机执行工作流的空间清理命令。
+
+```bash
+bash scripts/fetch.sh list
+JOBS=4 bash build.sh all
+(cd output && sha256sum -c SHA256SUMS)
+```
+
+也可依次执行 `bash build.sh prepare`、`bash build.sh compile`、`bash build.sh verify`。准备失败请检查 `logs/feeds.log`、`logs/config.log`，换干净目录重新准备；编译失败可查看 `logs/download.log`、`logs/world.log`，修正原因后重跑 `compile`。脚本不覆盖已有 `output/`。
+
+- [SOURCES.sha256](SOURCES.sha256)：Lean、四个 feeds 的提交与归档校验值，以及 Linux 6.18.66。默认从 GitHub 和 kernel.org 获取，可用 `KERNEL_BASE` 指定包含 `v6.x/` 的 HTTPS 内核镜像根地址。校验不符时停止，不能跳过。
+- [x86.config](x86.config)：源自 AdGuard Home 版的 `config.buildinfo`，不是完整 `.config`。`make defconfig` 后检查选项和关键依赖。仅对 `fortify-headers` 修正 `.tar.zst` 文件名并校验修改后配方。
+- [ADGUARD.sha256](ADGUARD.sha256)：额外核对 AdGuard Home 0.107.79、前端及 Go 源归档。软件包编译仍需联网。这些固定输入不保证两次构建的镜像字节完全一致。
+
+## 本地输出
+
+| `output/` 中的文件 | 内容 |
+| --- | --- |
+| `*-combined.img.gz`、`*-combined-efi.img.gz` | BIOS、UEFI 下的 ext4 和 SquashFS 组合镜像，共四份 |
+| `lean-x86_64-adguard-{bios,uefi}.vmdk` | 两份由 SquashFS 整盘镜像转换的 streamOptimized 磁盘，使用 LSI Logic |
+| `adguardhome-ipks-x86_64.zip` | AdGuard Home 及 LuCI 插件 IPK，未包含完整依赖树 |
+| `packages.manifest`、`SHA256SUMS` | 软件包版本和产物校验值 |
+
+校验包含镜像散列、本次构建公钥验签、分区类型、文件系统标记、EFI 引导文件、SquashFS 关键文件及 `qemu-img compare`。不挂载磁盘，不测试启动、联网、AdGuard Home Web 服务或在线升级。
+
+## 来源与许可
+
+本仓库的原创构建脚本、测试和文档采用 [GPL-2.0-or-later](LICENSE)。下载脚本改自 [xuncv/TB-RK3399ProD-LEDE](https://github.com/xuncv/TB-RK3399ProD-LEDE/blob/a3fd70f3e748479668e151eb4cece8190b4b360b/scripts/fetch.sh)，沿用相同许可。上游 LEDE、feeds、Linux 和软件包各自保留适用许可。分发固件时另需处理第三方许可、对应源码及构建材料义务。
